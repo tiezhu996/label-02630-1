@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} - EduScore{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">{% if '编辑' in title %}修改成绩信息{% else %}录入新成绩{% endif %}</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-journal-text me-2"></i>{{ title }}</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label class="form-label">学生 <span class="text-danger">*</span></label>
+                        {{ form.student }}
+                        {% if form.student.errors %}
+                        <div class="text-danger small mt-1">{{ form.student.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">语文 <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white">
+                                    <i class="bi bi-book text-muted"></i>
+                                </span>
+                                {{ form.chinese }}
+                            </div>
+                            {% if form.chinese.errors %}
+                            <div class="text-danger small mt-1">{{ form.chinese.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">数学 <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white">
+                                    <i class="bi bi-calculator text-muted"></i>
+                                </span>
+                                {{ form.math }}
+                            </div>
+                            {% if form.math.errors %}
+                            <div class="text-danger small mt-1">{{ form.math.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">英语 <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white">
+                                    <i class="bi bi-translate text-muted"></i>
+                                </span>
+                                {{ form.english }}
+                            </div>
+                            {% if form.english.errors %}
+                            <div class="text-danger small mt-1">{{ form.english.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-check-lg me-2"></i>保存
+                        </button>
+                        <a href="{% url 'score_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-lg me-2"></i>取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card .input-group-text {
+        border: 2px solid var(--gray-200);
+        border-right: none;
+        border-radius: 10px 0 0 10px;
+    }
+    .card .input-group .form-control {
+        border-left: none;
+        border-radius: 0 10px 10px 0;
+    }
+</style>
+{% endblock %}

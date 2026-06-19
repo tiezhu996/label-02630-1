@@ -1,0 +1,322 @@
+{% extends 'base.html' %}
+{% block title %}学生管理 - EduScore{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">学生管理</h1>
+    <p class="page-subtitle">管理所有学生信息</p>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5><i class="bi bi-people-fill me-2"></i>学生列表</h5>
+        {% if user_can_manage %}
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="bi bi-plus-lg me-2"></i>添加学生
+        </button>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <form method="get" class="filter-form row mb-4 align-items-center">
+            <div class="col-auto">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="搜索学号或姓名" value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-2"></i>搜索
+                </button>
+            </div>
+            <div class="col-auto">
+                <a href="{% url 'student_list' %}" class="btn btn-secondary d-inline-flex align-items-center justify-content-center">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>重置
+                </a>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>学号</th>
+                        <th>姓名</th>
+                        <th>创建时间</th>
+                        <th style="width: 180px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td><span class="badge bg-light text-dark">{{ student.student_id }}</span></td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="user-avatar" style="width: 32px; height: 32px; font-size: 0.8rem; border-radius: 8px;">
+                                    {{ student.name|slice:":1" }}
+                                </div>
+                                {{ student.name }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="text-muted">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                {{ student.created_at|date:"Y-m-d H:i" }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if user_can_manage %}
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-warning btn-sm edit-btn" 
+                                    data-pk="{{ student.pk }}" 
+                                    data-student-id="{{ student.student_id }}" 
+                                    data-name="{{ student.name }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm delete-btn"
+                                    data-pk="{{ student.pk }}"
+                                    data-name="{{ student.name }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <i class="bi bi-people"></i>
+                                <p>暂无学生数据</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if students.has_other_pages %}
+        <nav class="mt-4 d-flex justify-content-end" aria-label="分页导航">
+            <ul class="pagination mb-0">
+                {% if students.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1&search={{ search }}" title="首页"><i class="bi bi-chevron-double-left"></i></a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ students.previous_page_number }}&search={{ search }}" title="上一页"><i class="bi bi-chevron-left"></i></a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">{{ students.number }} / {{ students.paginator.num_pages }}</span>
+                </li>
+                {% if students.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ students.next_page_number }}&search={{ search }}" title="下一页"><i class="bi bi-chevron-right"></i></a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ students.paginator.num_pages }}&search={{ search }}" title="末页"><i class="bi bi-chevron-double-right"></i></a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 添加学生弹窗（学号重复等错误时保留在本页，仅做提示不跳转） -->
+<div class="modal fade" id="addModal" tabindex="-1" data-add-form="{% if add_form %}1{% endif %}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>添加学生</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addForm" action="{% url 'student_add' %}" method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="search" value="{{ search }}">
+                <input type="hidden" name="page" value="{{ students.number|default:1 }}">
+                <div class="modal-body">
+                    <div class="mb-4">
+                        <label class="form-label">学号 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control {% if add_form %}{% if add_form.student_id.errors %}is-invalid{% endif %}{% endif %}" name="student_id" id="addStudentId" 
+                               placeholder="请输入学号" required value="{% if add_form %}{{ add_form.student_id.value|default:'' }}{% endif %}">
+                        <div class="invalid-feedback">请输入学号（不超过20字符）</div>
+                        {% if add_form %}{% if add_form.student_id.errors %}
+                        <div class="text-danger small mt-1">{{ add_form.student_id.errors.0 }}</div>
+                        {% endif %}{% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control {% if add_form %}{% if add_form.name.errors %}is-invalid{% endif %}{% endif %}" name="name" id="addName" 
+                               placeholder="请输入姓名" required value="{% if add_form %}{{ add_form.name.value|default:'' }}{% endif %}">
+                        <div class="invalid-feedback">请输入姓名（不超过50字符）</div>
+                        {% if add_form %}{% if add_form.name.errors %}
+                        <div class="text-danger small mt-1">{{ add_form.name.errors.0 }}</div>
+                        {% endif %}{% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-2"></i>保存
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑学生弹窗（学号重复等错误时保留在本页，仅做提示不跳转） -->
+<div class="modal fade" id="editModal" tabindex="-1" data-edit-pk="{{ edit_pk|default:'' }}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>编辑学生</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editForm" method="post" action="{% if edit_pk %}{% url 'student_edit' pk=edit_pk %}{% endif %}" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="search" value="{{ search }}">
+                <input type="hidden" name="page" value="{{ students.number|default:1 }}">
+                <div class="modal-body">
+                    <div class="mb-4">
+                        <label class="form-label">学号 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control {% if edit_form %}{% if edit_form.student_id.errors %}is-invalid{% endif %}{% endif %}" name="student_id" id="editStudentId" required
+                               value="{% if edit_form %}{{ edit_form.student_id.value|default:'' }}{% endif %}">
+                        <div class="invalid-feedback">请输入学号（不超过20字符）</div>
+                        {% if edit_form %}{% if edit_form.student_id.errors %}
+                        <div class="text-danger small mt-1">{{ edit_form.student_id.errors.0 }}</div>
+                        {% endif %}{% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control {% if edit_form %}{% if edit_form.name.errors %}is-invalid{% endif %}{% endif %}" name="name" id="editName" required
+                               value="{% if edit_form %}{{ edit_form.name.value|default:'' }}{% endif %}">
+                        <div class="invalid-feedback">请输入姓名（不超过50字符）</div>
+                        {% if edit_form %}{% if edit_form.name.errors %}
+                        <div class="text-danger small mt-1">{{ edit_form.name.errors.0 }}</div>
+                        {% endif %}{% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-2"></i>保存
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-danger">
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="deleteForm" method="post" novalidate>
+                {% csrf_token %}
+                <div class="modal-body text-center py-4">
+                    <div class="mb-3">
+                        <i class="bi bi-trash text-danger" style="font-size: 3rem;"></i>
+                    </div>
+                    <p class="mb-1">确定要删除学生</p>
+                    <p class="fw-bold text-danger" id="deleteStudentName"></p>
+                    <p class="text-muted small mb-0">此操作不可恢复</p>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-2"></i>确认删除
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const STUDENT_URLS = {
+    edit: function(pk) { return "{% url 'student_edit' pk=99999 %}".replace('99999', pk); },
+    delete: function(pk) { return "{% url 'student_delete' pk=99999 %}".replace('99999', pk); }
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const addModalEl = document.getElementById('addModal');
+    const addModal = new bootstrap.Modal(addModalEl);
+    const editModalEl = document.getElementById('editModal');
+    const editModal = new bootstrap.Modal(editModalEl);
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    if (addModalEl.getAttribute('data-add-form') === '1') {
+        addModal.show();
+    }
+    var editPk = editModalEl.getAttribute('data-edit-pk');
+    if (editPk && editPk !== '') {
+        editModal.show();
+    }
+    
+    function validateForm(form) {
+        let isValid = true;
+        const studentIdInput = form.querySelector('input[name="student_id"]');
+        const nameInput = form.querySelector('input[name="name"]');
+        
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        
+        if (!studentIdInput.value.trim() || studentIdInput.value.length > 20) {
+            studentIdInput.classList.add('is-invalid');
+            isValid = false;
+        }
+        if (!nameInput.value.trim() || nameInput.value.length > 50) {
+            nameInput.classList.add('is-invalid');
+            isValid = false;
+        }
+        return isValid;
+    }
+    
+    document.getElementById('addForm').addEventListener('submit', function(e) {
+        if (!validateForm(this)) e.preventDefault();
+    });
+    
+    document.getElementById('editForm').addEventListener('submit', function(e) {
+        if (!validateForm(this)) e.preventDefault();
+    });
+    
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('editForm').action = STUDENT_URLS.edit(this.dataset.pk);
+            document.getElementById('editStudentId').value = this.dataset.studentId;
+            document.getElementById('editName').value = this.dataset.name;
+            editModal.show();
+        });
+    });
+    
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('deleteStudentName').textContent = this.dataset.name;
+            document.getElementById('deleteForm').action = STUDENT_URLS.delete(this.dataset.pk);
+            deleteModal.show();
+        });
+    });
+    
+    document.querySelectorAll('input[name="student_id"], input[name="name"]').forEach(input => {
+        input.addEventListener('input', function() {
+            this.classList.remove('is-invalid');
+        });
+    });
+    
+    document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('hidden.bs.modal', function() {
+            this.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        });
+    });
+});
+</script>
+{% endblock %}

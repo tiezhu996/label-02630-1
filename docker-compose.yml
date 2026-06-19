@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: student-backend
+    ports:
+      - "8630:8000"
+    volumes:
+      - sqlite_data:/app/data
+    environment:
+      - DEBUG=False
+      - SECRET_KEY=${SECRET_KEY:-default-docker-secret-key-replace-in-production}
+    restart: unless-stopped
+    networks:
+      - student-network
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: student-frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - student-network
+
+networks:
+  student-network:
+    driver: bridge
+
+volumes:
+  sqlite_data:

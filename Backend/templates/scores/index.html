@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load score_filters %}
+{% block title %}数据概览 - EduScore{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">数据概览</h1>
+    <p class="page-subtitle">欢迎回来，{{ user.username }}</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <a href="{% url 'student_list' %}" class="stat-card text-decoration-none">
+            <div class="stat-icon">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ student_count }}</div>
+                <div class="stat-label">学生总数</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a href="{% url 'score_list' %}" class="stat-card secondary text-decoration-none">
+            <div class="stat-icon">
+                <i class="bi bi-journal-bookmark-fill"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ score_count }}</div>
+                <div class="stat-label">成绩记录</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5><i class="bi bi-clock-history me-2"></i>最近成绩记录</h5>
+        <a href="{% url 'score_list' %}" class="btn btn-sm btn-secondary">查看全部</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>学号</th>
+                        <th>姓名</th>
+                        <th>语文</th>
+                        <th>数学</th>
+                        <th>英语</th>
+                        <th>总分</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for score in recent_scores %}
+                    <tr>
+                        <td><span class="badge bg-light text-dark">{{ score.student.student_id }}</span></td>
+                        <td>{{ score.student.name }}</td>
+                        <td>{{ score.chinese|score_display }}</td>
+                        <td>{{ score.math|score_display }}</td>
+                        <td>{{ score.english|score_display }}</td>
+                        <td><span class="badge bg-primary">{{ score.total|score_display }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="bi bi-inbox"></i>
+                                <p>暂无成绩数据</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
