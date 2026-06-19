@@ -2,10 +2,13 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db import DatabaseError, IntegrityError, OperationalError
+from django.db import DatabaseError, IntegrityError, OperationalError, transaction
 from django.core.exceptions import ValidationError
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
+import csv
+import io
 import logging
+from decimal import Decimal, InvalidOperation
 
 from ..models import Student, Score
 from ..forms import ScoreForm, ScoreSearchForm
@@ -148,5 +151,170 @@ def score_delete(request, pk):
     except DatabaseError as e:
         logger.error(f'删除成绩失败: {e}')
         messages.error(request, '删除成绩失败，请稍后重试')
+    
+    return redirect('score_list')
+
+
+@login_required
+@staff_required
+@handle_db_error
+def score_import_csv(request):
+    """CSV导入成绩"""
+    if request.method != 'POST':
+        messages.error(request, '请通过表单上传CSV文件')
+        return redirect('score_list')
+    
+    csv_file = request.FILES.get('csv_file')
+    if not csv_file:
+        messages.error(request, '请选择要上传的CSV文件')
+        return redirect('score_list')
+    
+    if not csv_file.name.endswith('.csv'):
+        messages.error(request, '文件格式错误，请上传CSV文件')
+        return redirect('score_list')
+    
+    try:
+        decoded_file = csv_file.read().decode('utf-8-sig')
+        io_string = io.StringIO(decoded_file)
+        reader = csv.reader(io_string)
+        header = next(reader, None)
+        
+        if not header:
+            messages.error(request, 'CSV文件为空')
+            return redirect('score_list')
+        
+        expected_header = ['学号', '姓名', '语文', '数学', '英语']
+        header_clean = [h.strip() for h in header]
+        if header_clean != expected_header:
+            messages.error(request, f'CSV格式错误，表头应为：{",".join(expected_header)}')
+            return redirect('score_list')
+        
+        success_count = 0
+        skip_count = 0
+        error_details = []
+        csv_student_ids = set()
+        valid_rows = []
+        
+        existing_students = {s.student_id: s for s in Student.objects.all()}
+        existing_score_student_ids = set(
+            Score.objects.values_list('student__student_id', flat=True)
+        )
+        
+        for row_num, row in enumerate(reader, start=2):
+            if not row or all(not cell.strip() for cell in row):
+                continue
+            
+            if len(row) < 5:
+                error_details.append(f'第{row_num}行：数据列数不足')
+                skip_count += 1
+                continue
+            
+            student_id = row[0].strip()
+            name = row[1].strip()
+            chinese_str = row[2].strip()
+            math_str = row[3].strip()
+            english_str = row[4].strip()
+            
+            if not student_id:
+                error_details.append(f'第{row_num}行：学号不能为空')
+                skip_count += 1
+                continue
+            
+            if student_id in csv_student_ids:
+                error_details.append(f'第{row_num}行：学号 {student_id} 在CSV中重复，已跳过')
+                skip_count += 1
+                continue
+            csv_student_ids.add(student_id)
+            
+            if student_id in existing_score_student_ids:
+                error_details.append(f'第{row_num}行：学号 {student_id} 已有成绩记录，已跳过')
+                skip_count += 1
+                continue
+            
+            try:
+                chinese = Decimal(chinese_str)
+                math = Decimal(math_str)
+                english = Decimal(english_str)
+            except (InvalidOperation, ValueError):
+                error_details.append(f'第{row_num}行：成绩必须为有效数字')
+                skip_count += 1
+                continue
+            
+            valid = True
+            for score_val, subject_name in [(chinese, '语文'), (math, '数学'), (english, '英语')]:
+                if score_val < 0 or score_val > 100:
+                    error_details.append(f'第{row_num}行：{subject_name}成绩必须在0-100之间')
+                    skip_count += 1
+                    valid = False
+                    break
+            
+            if valid:
+                valid_rows.append({
+                    'student_id': student_id,
+                    'name': name,
+                    'chinese': chinese,
+                    'math': math,
+                    'english': english
+                })
+                success_count += 1
+        
+        with transaction.atomic():
+            students_to_create = []
+            students_to_update = []
+            new_student_ids = set()
+            
+            for row_data in valid_rows:
+                student = existing_students.get(row_data['student_id'])
+                if not student:
+                    student = Student(student_id=row_data['student_id'], name=row_data['name'])
+                    students_to_create.append(student)
+                    new_student_ids.add(row_data['student_id'])
+                else:
+                    if student.name != row_data['name']:
+                        student.name = row_data['name']
+                        students_to_update.append(student)
+            
+            if students_to_create:
+                Student.objects.bulk_create(students_to_create)
+            
+            if students_to_update:
+                Student.objects.bulk_update(students_to_update, ['name'])
+            
+            if new_student_ids:
+                created_students = {s.student_id: s for s in Student.objects.filter(student_id__in=new_student_ids)}
+                existing_students.update(created_students)
+            
+            scores_to_create = []
+            for row_data in valid_rows:
+                student = existing_students[row_data['student_id']]
+                scores_to_create.append(Score(
+                    student=student,
+                    chinese=row_data['chinese'],
+                    math=row_data['math'],
+                    english=row_data['english']
+                ))
+            
+            if scores_to_create:
+                Score.objects.bulk_create(scores_to_create)
+        
+        logger.info(f'用户 {request.user.username} CSV导入完成：成功{success_count}条，跳过{skip_count}条')
+        
+        if success_count > 0:
+            messages.success(request, f'导入成功！成功录入 {success_count} 条成绩')
+        
+        if skip_count > 0:
+            messages.warning(request, f'跳过 {skip_count} 条记录：' + '；'.join(error_details[:5]) + ('...' if len(error_details) > 5 else ''))
+        
+        if success_count == 0 and skip_count > 0:
+            messages.error(request, '没有成功导入任何记录')
+        
+    except UnicodeDecodeError:
+        messages.error(request, '文件编码错误，请使用UTF-8编码的CSV文件')
+    except csv.Error as e:
+        logger.error(f'CSV解析错误: {e}')
+        messages.error(request, f'CSV解析错误：{e}')
+    except Exception as e:
+        logger.error(f'CSV导入失败: {e}')
+        messages.error(request, f'导入失败：{str(e)}')
     
     return redirect('score_list')
