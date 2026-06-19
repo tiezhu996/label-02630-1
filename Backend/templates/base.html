@@ -378,6 +378,19 @@
             box-shadow: 0 6px 16px -2px rgba(244, 63, 94, 0.5);
         }
 
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px -2px rgba(16, 185, 129, 0.5);
+            background: linear-gradient(135deg, #34d399 0%, var(--success) 100%);
+            color: white;
+        }
+
         .btn-sm {
             padding: 6px 12px;
             font-size: 0.8rem;
@@ -386,7 +399,8 @@
 
         /* 表格内操作按钮：取消 hover 变黑/变深，保持原色 */
         .table .btn-warning:hover,
-        .table .btn-danger:hover {
+        .table .btn-danger:hover,
+        .table .btn-success:hover {
             transform: none;
             color: white;
             border-color: transparent;
@@ -398,6 +412,10 @@
         .table .btn-danger:hover {
             background: linear-gradient(135deg, var(--accent) 0%, #e11d48 100%);
             box-shadow: 0 4px 12px -2px rgba(244, 63, 94, 0.4);
+        }
+        .table .btn-success:hover {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+            box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.4);
         }
 
         /* 表格样式 */

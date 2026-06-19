@@ -11,9 +11,14 @@
     <div class="card-header d-flex justify-content-between align-items-center">
         <h5><i class="bi bi-bar-chart-fill me-2"></i>成绩列表</h5>
         {% if user_can_manage %}
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
-            <i class="bi bi-plus-lg me-2"></i>添加成绩
-        </button>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#importModal">
+                <i class="bi bi-file-earmark-arrow-up me-2"></i>导入CSV
+            </button>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+                <i class="bi bi-plus-lg me-2"></i>添加成绩
+            </button>
+        </div>
         {% endif %}
     </div>
     <div class="card-body">
@@ -290,6 +295,44 @@
         </div>
     </div>
 </div>
+
+<!-- CSV导入弹窗 -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-arrow-up me-2"></i>导入CSV成绩</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="importForm" action="{% url 'score_import_csv' %}" method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">选择CSV文件 <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" name="csv_file" id="csvFile" accept=".csv" required>
+                        <div class="invalid-feedback">请选择CSV文件</div>
+                    </div>
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>文件格式要求：</strong>
+                        <ul class="mb-0 mt-2 ps-3">
+                            <li>表头：学号,姓名,语文,数学,英语</li>
+                            <li>成绩范围：0-100</li>
+                            <li>已存在学号的记录将自动跳过并提示</li>
+                            <li>文件编码：UTF-8 或 GBK</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-success" id="importSubmitBtn">
+                        <i class="bi bi-upload me-2"></i>开始导入
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -302,6 +345,7 @@ const SCORE_URLS = {
 document.addEventListener('DOMContentLoaded', function() {
     const editModal = new bootstrap.Modal(document.getElementById('editModal'));
     const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    const importModal = new bootstrap.Modal(document.getElementById('importModal'));
     
     function validateScore(value) {
         const num = parseFloat(value);
@@ -339,6 +383,20 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!validateForm(this, true)) e.preventDefault();
     });
     
+    const importForm = document.getElementById('importForm');
+    const importSubmitBtn = document.getElementById('importSubmitBtn');
+    importForm.addEventListener('submit', function(e) {
+        const fileInput = document.getElementById('csvFile');
+        fileInput.classList.remove('is-invalid');
+        if (!fileInput.value) {
+            fileInput.classList.add('is-invalid');
+            e.preventDefault();
+            return;
+        }
+        importSubmitBtn.disabled = true;
+        importSubmitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>导入中...';
+    });
+    
     document.querySelectorAll('.edit-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             document.getElementById('editForm').action = SCORE_URLS.edit(this.dataset.pk);
@@ -364,10 +422,20 @@ document.addEventListener('DOMContentLoaded', function() {
         el.addEventListener('change', function() { this.classList.remove('is-invalid'); });
     });
     
+    document.getElementById('csvFile').addEventListener('change', function() {
+        this.classList.remove('is-invalid');
+    });
+    
     document.querySelectorAll('.modal').forEach(modal => {
         modal.addEventListener('hidden.bs.modal', function() {
             this.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
         });
+    });
+    
+    document.getElementById('importModal').addEventListener('hidden.bs.modal', function() {
+        importSubmitBtn.disabled = false;
+        importSubmitBtn.innerHTML = '<i class="bi bi-upload me-2"></i>开始导入';
+        importForm.reset();
     });
 });
 </script>
