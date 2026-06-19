@@ -11,21 +11,26 @@
     <div class="card-header d-flex justify-content-between align-items-center">
         <h5><i class="bi bi-bar-chart-fill me-2"></i>成绩列表</h5>
         {% if user_can_manage %}
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
-            <i class="bi bi-plus-lg me-2"></i>添加成绩
-        </button>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#importModal">
+                <i class="bi bi-file-earmark-arrow-up me-2"></i>导入CSV
+            </button>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+                <i class="bi bi-plus-lg me-2"></i>添加成绩
+            </button>
+        </div>
         {% endif %}
     </div>
     <div class="card-body">
         <!-- 筛选表单：输入框与按钮固定宽度 -->
         <form method="get" class="filter-form row mb-4 align-items-center">
             <div class="col-auto">
-                <input type="text" name="student_id" class="form-control" 
-                       placeholder="学号" value="{{ form.student_id.value|default:'' }}">
+                <input type="text" name="student_id" class="form-control" placeholder="学号"
+                    value="{{ form.student_id.value|default:'' }}">
             </div>
             <div class="col-auto">
-                <input type="text" name="name" class="form-control" 
-                       placeholder="姓名" value="{{ form.name.value|default:'' }}">
+                <input type="text" name="name" class="form-control" placeholder="姓名"
+                    value="{{ form.name.value|default:'' }}">
             </div>
             <div class="col-auto">
                 <select name="subject" class="form-select">
@@ -36,14 +41,12 @@
                 </select>
             </div>
             <div class="col-auto">
-                <input type="number" name="min_score" class="form-control" 
-                       placeholder="最低分" step="0.01" min="0" max="100"
-                       value="{{ form.min_score.value|default:'' }}">
+                <input type="number" name="min_score" class="form-control" placeholder="最低分" step="0.01" min="0"
+                    max="100" value="{{ form.min_score.value|default:'' }}">
             </div>
             <div class="col-auto">
-                <input type="number" name="max_score" class="form-control" 
-                       placeholder="最高分" step="0.01" min="0" max="100"
-                       value="{{ form.max_score.value|default:'' }}">
+                <input type="number" name="max_score" class="form-control" placeholder="最高分" step="0.01" min="0"
+                    max="100" value="{{ form.max_score.value|default:'' }}">
             </div>
             <div class="col-auto">
                 <button type="submit" class="btn btn-primary">
@@ -51,7 +54,8 @@
                 </button>
             </div>
             <div class="col-auto">
-                <a href="{% url 'score_list' %}" class="btn btn-secondary d-inline-flex align-items-center justify-content-center">
+                <a href="{% url 'score_list' %}"
+                    class="btn btn-secondary d-inline-flex align-items-center justify-content-center">
                     <i class="bi bi-arrow-counterclockwise me-1"></i>重置
                 </a>
             </div>
@@ -77,24 +81,28 @@
                         <td><span class="badge bg-light text-dark">{{ score.student.student_id }}</span></td>
                         <td>
                             <div class="d-flex align-items-center gap-2">
-                                <div class="user-avatar" style="width: 32px; height: 32px; font-size: 0.8rem; border-radius: 8px;">
+                                <div class="user-avatar"
+                                    style="width: 32px; height: 32px; font-size: 0.8rem; border-radius: 8px;">
                                     {{ score.student.name|slice:":1" }}
                                 </div>
                                 {{ score.student.name }}
                             </div>
                         </td>
                         <td>
-                            <span class="badge {% if score.chinese >= 90 %}bg-success{% elif score.chinese >= 60 %}bg-primary{% else %}bg-danger{% endif %}">
+                            <span
+                                class="badge {% if score.chinese >= 90 %}bg-success{% elif score.chinese >= 60 %}bg-primary{% else %}bg-danger{% endif %}">
                                 {{ score.chinese|score_display }}
                             </span>
                         </td>
                         <td>
-                            <span class="badge {% if score.math >= 90 %}bg-success{% elif score.math >= 60 %}bg-primary{% else %}bg-danger{% endif %}">
+                            <span
+                                class="badge {% if score.math >= 90 %}bg-success{% elif score.math >= 60 %}bg-primary{% else %}bg-danger{% endif %}">
                                 {{ score.math|score_display }}
                             </span>
                         </td>
                         <td>
-                            <span class="badge {% if score.english >= 90 %}bg-success{% elif score.english >= 60 %}bg-primary{% else %}bg-danger{% endif %}">
+                            <span
+                                class="badge {% if score.english >= 90 %}bg-success{% elif score.english >= 60 %}bg-primary{% else %}bg-danger{% endif %}">
                                 {{ score.english|score_display }}
                             </span>
                         </td>
@@ -103,8 +111,7 @@
                         <td>
                             {% if user_can_manage %}
                             <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-warning btn-sm edit-btn"
-                                    data-pk="{{ score.pk }}"
+                                <button type="button" class="btn btn-warning btn-sm edit-btn" data-pk="{{ score.pk }}"
                                     data-student="{{ score.student.pk }}"
                                     data-student-name="{{ score.student.student_id }} - {{ score.student.name }}"
                                     data-chinese="{{ score.chinese|score_display }}"
@@ -112,8 +119,7 @@
                                     data-english="{{ score.english|score_display }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-                                <button type="button" class="btn btn-danger btn-sm delete-btn"
-                                    data-pk="{{ score.pk }}"
+                                <button type="button" class="btn btn-danger btn-sm delete-btn" data-pk="{{ score.pk }}"
                                     data-name="{{ score.student.name }}">
                                     <i class="bi bi-trash"></i>
                                 </button>
@@ -142,10 +148,14 @@
             <ul class="pagination mb-0">
                 {% if scores.has_previous %}
                 <li class="page-item">
-                    <a class="page-link" href="?page=1&student_id={{ form.student_id.value|default:'' }}&name={{ form.name.value|default:'' }}&subject={{ form.subject.value|default:'' }}&min_score={{ form.min_score.value|default:'' }}&max_score={{ form.max_score.value|default:'' }}" title="首页"><i class="bi bi-chevron-double-left"></i></a>
+                    <a class="page-link"
+                        href="?page=1&student_id={{ form.student_id.value|default:'' }}&name={{ form.name.value|default:'' }}&subject={{ form.subject.value|default:'' }}&min_score={{ form.min_score.value|default:'' }}&max_score={{ form.max_score.value|default:'' }}"
+                        title="首页"><i class="bi bi-chevron-double-left"></i></a>
                 </li>
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ scores.previous_page_number }}&student_id={{ form.student_id.value|default:'' }}&name={{ form.name.value|default:'' }}&subject={{ form.subject.value|default:'' }}&min_score={{ form.min_score.value|default:'' }}&max_score={{ form.max_score.value|default:'' }}" title="上一页"><i class="bi bi-chevron-left"></i></a>
+                    <a class="page-link"
+                        href="?page={{ scores.previous_page_number }}&student_id={{ form.student_id.value|default:'' }}&name={{ form.name.value|default:'' }}&subject={{ form.subject.value|default:'' }}&min_score={{ form.min_score.value|default:'' }}&max_score={{ form.max_score.value|default:'' }}"
+                        title="上一页"><i class="bi bi-chevron-left"></i></a>
                 </li>
                 {% endif %}
                 <li class="page-item active">
@@ -153,10 +163,14 @@
                 </li>
                 {% if scores.has_next %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ scores.next_page_number }}&student_id={{ form.student_id.value|default:'' }}&name={{ form.name.value|default:'' }}&subject={{ form.subject.value|default:'' }}&min_score={{ form.min_score.value|default:'' }}&max_score={{ form.max_score.value|default:'' }}" title="下一页"><i class="bi bi-chevron-right"></i></a>
+                    <a class="page-link"
+                        href="?page={{ scores.next_page_number }}&student_id={{ form.student_id.value|default:'' }}&name={{ form.name.value|default:'' }}&subject={{ form.subject.value|default:'' }}&min_score={{ form.min_score.value|default:'' }}&max_score={{ form.max_score.value|default:'' }}"
+                        title="下一页"><i class="bi bi-chevron-right"></i></a>
                 </li>
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ scores.paginator.num_pages }}&student_id={{ form.student_id.value|default:'' }}&name={{ form.name.value|default:'' }}&subject={{ form.subject.value|default:'' }}&min_score={{ form.min_score.value|default:'' }}&max_score={{ form.max_score.value|default:'' }}" title="末页"><i class="bi bi-chevron-double-right"></i></a>
+                    <a class="page-link"
+                        href="?page={{ scores.paginator.num_pages }}&student_id={{ form.student_id.value|default:'' }}&name={{ form.name.value|default:'' }}&subject={{ form.subject.value|default:'' }}&min_score={{ form.min_score.value|default:'' }}&max_score={{ form.max_score.value|default:'' }}"
+                        title="末页"><i class="bi bi-chevron-double-right"></i></a>
                 </li>
                 {% endif %}
             </ul>
@@ -189,20 +203,20 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label">语文 <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" name="chinese" id="addChinese" 
-                                   step="0.01" min="0" max="100" value="0" required>
+                            <input type="number" class="form-control" name="chinese" id="addChinese" step="0.01" min="0"
+                                max="100" value="0" required>
                             <div class="invalid-feedback">0-100</div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">数学 <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" name="math" id="addMath" 
-                                   step="0.01" min="0" max="100" value="0" required>
+                            <input type="number" class="form-control" name="math" id="addMath" step="0.01" min="0"
+                                max="100" value="0" required>
                             <div class="invalid-feedback">0-100</div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">英语 <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" name="english" id="addEnglish" 
-                                   step="0.01" min="0" max="100" value="0" required>
+                            <input type="number" class="form-control" name="english" id="addEnglish" step="0.01" min="0"
+                                max="100" value="0" required>
                             <div class="invalid-feedback">0-100</div>
                         </div>
                     </div>
@@ -237,20 +251,20 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label">语文 <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" name="chinese" id="editChinese" 
-                                   step="0.01" min="0" max="100" required>
+                            <input type="number" class="form-control" name="chinese" id="editChinese" step="0.01"
+                                min="0" max="100" required>
                             <div class="invalid-feedback">0-100</div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">数学 <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" name="math" id="editMath" 
-                                   step="0.01" min="0" max="100" required>
+                            <input type="number" class="form-control" name="math" id="editMath" step="0.01" min="0"
+                                max="100" required>
                             <div class="invalid-feedback">0-100</div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">英语 <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" name="english" id="editEnglish" 
-                                   step="0.01" min="0" max="100" required>
+                            <input type="number" class="form-control" name="english" id="editEnglish" step="0.01"
+                                min="0" max="100" required>
                             <div class="invalid-feedback">0-100</div>
                         </div>
                     </div>
@@ -290,85 +304,180 @@
         </div>
     </div>
 </div>
+
+<!-- CSV导入弹窗 -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-arrow-up me-2"></i>导入CSV成绩</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="importForm" action="{% url 'score_import' %}" method="post" enctype="multipart/form-data"
+                novalidate>
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="alert alert-info d-flex align-items-center mb-4">
+                        <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                        <div>
+                            <p class="mb-1">请按以下格式准备CSV文件：</p>
+                            <p class="mb-0 small"><strong>学号,姓名,语文,数学,英语</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <a href="{% url 'score_csv_template' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-download me-1"></i>下载导入模板
+                        </a>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">选择CSV文件 <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" name="csv_file" id="csvFile" accept=".csv" required>
+                        <div class="invalid-feedback">请选择CSV文件</div>
+                        <div class="form-text">支持UTF-8/GBK编码的CSV文件，成绩范围0-100</div>
+                    </div>
+
+                    <div class="alert alert-warning d-flex align-items-center mb-0">
+                        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                        <div class="small">
+                            <p class="mb-1">注意事项：</p>
+                            <ul class="mb-0 ps-3">
+                                <li>已有成绩记录的学号将被自动跳过</li>
+                                <li>文件内重复学号只导入第一条</li>
+                                <li>新学号会自动创建学生记录</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-success" id="importSubmitBtn">
+                        <i class="bi bi-upload me-2"></i>开始导入
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-const SCORE_URLS = {
-    edit: function(pk) { return "{% url 'score_edit' pk=99999 %}".replace('99999', pk); },
-    delete: function(pk) { return "{% url 'score_delete' pk=99999 %}".replace('99999', pk); }
-};
+    const SCORE_URLS = {
+        edit: function (pk) { return "{% url 'score_edit' pk=99999 %}".replace('99999', pk); },
+        delete: function (pk) { return "{% url 'score_delete' pk=99999 %}".replace('99999', pk); }
+    };
 
-document.addEventListener('DOMContentLoaded', function() {
-    const editModal = new bootstrap.Modal(document.getElementById('editModal'));
-    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
-    
-    function validateScore(value) {
-        const num = parseFloat(value);
-        return !isNaN(num) && num >= 0 && num <= 100;
-    }
-    
-    function validateForm(form, isEdit = false) {
-        let isValid = true;
-        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
-        
-        if (!isEdit) {
-            const student = form.querySelector('select[name="student"]');
-            if (!student.value) {
-                student.classList.add('is-invalid');
-                isValid = false;
-            }
+    document.addEventListener('DOMContentLoaded', function () {
+        const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        const importModal = new bootstrap.Modal(document.getElementById('importModal'));
+
+        function validateScore(value) {
+            const num = parseFloat(value);
+            return !isNaN(num) && num >= 0 && num <= 100;
         }
-        
-        ['chinese', 'math', 'english'].forEach(subject => {
-            const input = form.querySelector(`input[name="${subject}"]`);
-            if (!validateScore(input.value)) {
-                input.classList.add('is-invalid');
-                isValid = false;
+
+        function validateForm(form, isEdit = false) {
+            let isValid = true;
+            form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+
+            if (!isEdit) {
+                const student = form.querySelector('select[name="student"]');
+                if (student && !student.value) {
+                    student.classList.add('is-invalid');
+                    isValid = false;
+                }
             }
+
+            ['chinese', 'math', 'english'].forEach(subject => {
+                const input = form.querySelector(`input[name="${subject}"]`);
+                if (input && !validateScore(input.value)) {
+                    input.classList.add('is-invalid');
+                    isValid = false;
+                }
+            });
+
+            return isValid;
+        }
+
+        document.getElementById('addForm').addEventListener('submit', function (e) {
+            if (!validateForm(this, false)) e.preventDefault();
         });
-        
-        return isValid;
-    }
-    
-    document.getElementById('addForm').addEventListener('submit', function(e) {
-        if (!validateForm(this, false)) e.preventDefault();
-    });
-    
-    document.getElementById('editForm').addEventListener('submit', function(e) {
-        if (!validateForm(this, true)) e.preventDefault();
-    });
-    
-    document.querySelectorAll('.edit-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            document.getElementById('editForm').action = SCORE_URLS.edit(this.dataset.pk);
-            document.getElementById('editStudent').value = this.dataset.student;
-            document.getElementById('editStudentName').value = this.dataset.studentName;
-            document.getElementById('editChinese').value = this.dataset.chinese;
-            document.getElementById('editMath').value = this.dataset.math;
-            document.getElementById('editEnglish').value = this.dataset.english;
-            editModal.show();
+
+        document.getElementById('editForm').addEventListener('submit', function (e) {
+            if (!validateForm(this, true)) e.preventDefault();
+        });
+
+        const importForm = document.getElementById('importForm');
+        const csvFileInput = document.getElementById('csvFile');
+        const importSubmitBtn = document.getElementById('importSubmitBtn');
+
+        importForm.addEventListener('submit', function (e) {
+            const fileInput = this.querySelector('input[name="csv_file"]');
+            fileInput.classList.remove('is-invalid');
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                e.preventDefault();
+                fileInput.classList.add('is-invalid');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                e.preventDefault();
+                fileInput.classList.add('is-invalid');
+                return;
+            }
+
+            importSubmitBtn.disabled = true;
+            importSubmitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>导入中...';
+        });
+
+        csvFileInput.addEventListener('change', function () {
+            this.classList.remove('is-invalid');
+            importSubmitBtn.disabled = false;
+            importSubmitBtn.innerHTML = '<i class="bi bi-upload me-2"></i>开始导入';
+        });
+
+        document.getElementById('importModal').addEventListener('hidden.bs.modal', function () {
+            csvFileInput.value = '';
+            csvFileInput.classList.remove('is-invalid');
+            importSubmitBtn.disabled = false;
+            importSubmitBtn.innerHTML = '<i class="bi bi-upload me-2"></i>开始导入';
+        });
+
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('editForm').action = SCORE_URLS.edit(this.dataset.pk);
+                document.getElementById('editStudent').value = this.dataset.student;
+                document.getElementById('editStudentName').value = this.dataset.studentName;
+                document.getElementById('editChinese').value = this.dataset.chinese;
+                document.getElementById('editMath').value = this.dataset.math;
+                document.getElementById('editEnglish').value = this.dataset.english;
+                editModal.show();
+            });
+        });
+
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('deleteStudentName').textContent = this.dataset.name;
+                document.getElementById('deleteForm').action = SCORE_URLS.delete(this.dataset.pk);
+                deleteModal.show();
+            });
+        });
+
+        document.querySelectorAll('#addModal input, #addModal select, #editModal input, #editModal select').forEach(el => {
+            el.addEventListener('input', function () { this.classList.remove('is-invalid'); });
+            el.addEventListener('change', function () { this.classList.remove('is-invalid'); });
+        });
+
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('hidden.bs.modal', function () {
+                this.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            });
         });
     });
-    
-    document.querySelectorAll('.delete-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            document.getElementById('deleteStudentName').textContent = this.dataset.name;
-            document.getElementById('deleteForm').action = SCORE_URLS.delete(this.dataset.pk);
-            deleteModal.show();
-        });
-    });
-    
-    document.querySelectorAll('#addModal input, #addModal select, #editModal input, #editModal select').forEach(el => {
-        el.addEventListener('input', function() { this.classList.remove('is-invalid'); });
-        el.addEventListener('change', function() { this.classList.remove('is-invalid'); });
-    });
-    
-    document.querySelectorAll('.modal').forEach(modal => {
-        modal.addEventListener('hidden.bs.modal', function() {
-            this.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
-        });
-    });
-});
 </script>
 {% endblock %}

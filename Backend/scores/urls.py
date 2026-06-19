@@ -19,4 +19,6 @@ urlpatterns = [
     path('scores/add/', views.score_add, name='score_add'),
     path('scores/<int:pk>/edit/', views.score_edit, name='score_edit'),
     path('scores/<int:pk>/delete/', views.score_delete, name='score_delete'),
+    path('scores/import/', views.score_import, name='score_import'),
+    path('scores/import/template/', views.score_csv_template, name='score_csv_template'),
 ]
