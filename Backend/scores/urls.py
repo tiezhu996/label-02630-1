@@ -17,6 +17,7 @@ urlpatterns = [
     # 成绩管理
     path('scores/', views.score_list, name='score_list'),
     path('scores/add/', views.score_add, name='score_add'),
+    path('scores/import/', views.score_import, name='score_import'),
     path('scores/<int:pk>/edit/', views.score_edit, name='score_edit'),
     path('scores/<int:pk>/delete/', views.score_delete, name='score_delete'),
 ]
